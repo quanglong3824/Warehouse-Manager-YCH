@@ -30,19 +30,38 @@
             <h2>Nạp Locator</h2>
 
             <div class="load-row">
-                <button id="btnLoadServer" type="button">
-                    Load file trên GitHub
-                </button>
-
                 <label class="file-button">
+                    Chọn file Excel
+                    <input
+                        id="excelFileInput"
+                        type="file"
+                        accept=".xlsx,.xls,.xlsb,.csv"
+                        hidden
+                    >
+                </label>
+
+                <label class="file-button secondary-file">
                     Chọn file Markdown
                     <input
-                        id="fileInput"
+                        id="markdownFileInput"
                         type="file"
                         accept=".md,.txt"
                         hidden
                     >
                 </label>
+
+                <button id="btnLoadServer" type="button">
+                    Load Markdown trên GitHub
+                </button>
+
+                <button
+                    id="btnDownloadMarkdown"
+                    type="button"
+                    class="secondary"
+                    disabled
+                >
+                    Download Markdown
+                </button>
             </div>
 
             <div id="loadingBox" class="loading-box hidden">
@@ -126,7 +145,8 @@
         </section>
 
     </main>
-
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script type="module" src="./js/app.js"></script>
     <script type="module" src="./js/app.js"></script>
 </body>
 </html>

@@ -2,10 +2,10 @@ import {
     MarkdownLocatorReader
 } from "./markdown-locator-reader.js";
 
-/*
- * Đường dẫn tương đối tính từ index.html.
- * Nếu file nằm trong thư mục data thì giữ nguyên dòng này.
- */
+import {
+    ExcelToMarkdown
+} from "./excel-to-markdown.js";
+
 const LOCATOR_FILE_URL =
     "./data/stdlocatorreport-32.md";
 
@@ -34,43 +34,96 @@ const DISPLAY_COLUMNS = [
 let locatorRecords = [];
 let searchableIndex = [];
 
+let generatedMarkdown = "";
+let generatedMarkdownFileName = "";
+
 const elements = {
-    btnLoadServer: document.getElementById("btnLoadServer"),
-    fileInput: document.getElementById("fileInput"),
+    excelFileInput:
+        document.getElementById("excelFileInput"),
 
-    loadingBox: document.getElementById("loadingBox"),
-    loadingTitle: document.getElementById("loadingTitle"),
-    loadingDetail: document.getElementById("loadingDetail"),
+    markdownFileInput:
+        document.getElementById("markdownFileInput"),
 
-    statusBadge: document.getElementById("statusBadge"),
+    btnLoadServer:
+        document.getElementById("btnLoadServer"),
 
-    summarySection: document.getElementById("summarySection"),
-    searchSection: document.getElementById("searchSection"),
-    resultSection: document.getElementById("resultSection"),
+    btnDownloadMarkdown:
+        document.getElementById(
+            "btnDownloadMarkdown"
+        ),
 
-    totalRecords: document.getElementById("totalRecords"),
-    totalLocations: document.getElementById("totalLocations"),
-    totalPallets: document.getElementById("totalPallets"),
+    loadingBox:
+        document.getElementById("loadingBox"),
+
+    loadingTitle:
+        document.getElementById("loadingTitle"),
+
+    loadingDetail:
+        document.getElementById("loadingDetail"),
+
+    statusBadge:
+        document.getElementById("statusBadge"),
+
+    summarySection:
+        document.getElementById("summarySection"),
+
+    searchSection:
+        document.getElementById("searchSection"),
+
+    resultSection:
+        document.getElementById("resultSection"),
+
+    totalRecords:
+        document.getElementById("totalRecords"),
+
+    totalLocations:
+        document.getElementById("totalLocations"),
+
+    totalPallets:
+        document.getElementById("totalPallets"),
+
     totalAvailableQty:
-        document.getElementById("totalAvailableQty"),
+        document.getElementById(
+            "totalAvailableQty"
+        ),
 
-    searchField: document.getElementById("searchField"),
-    searchInput: document.getElementById("searchInput"),
-    btnSearch: document.getElementById("btnSearch"),
-    btnClear: document.getElementById("btnClear"),
+    searchField:
+        document.getElementById("searchField"),
 
-    resultInfo: document.getElementById("resultInfo"),
-    resultTable: document.getElementById("resultTable")
+    searchInput:
+        document.getElementById("searchInput"),
+
+    btnSearch:
+        document.getElementById("btnSearch"),
+
+    btnClear:
+        document.getElementById("btnClear"),
+
+    resultInfo:
+        document.getElementById("resultInfo"),
+
+    resultTable:
+        document.getElementById("resultTable")
 };
+
+elements.excelFileInput.addEventListener(
+    "change",
+    importExcelFile
+);
+
+elements.markdownFileInput.addEventListener(
+    "change",
+    importMarkdownFile
+);
 
 elements.btnLoadServer.addEventListener(
     "click",
-    loadLocatorFromServer
+    loadMarkdownFromServer
 );
 
-elements.fileInput.addEventListener(
-    "change",
-    loadLocatorFromLocalFile
+elements.btnDownloadMarkdown.addEventListener(
+    "click",
+    downloadGeneratedMarkdown
 );
 
 elements.btnSearch.addEventListener(
@@ -101,91 +154,184 @@ elements.searchField.addEventListener(
     }
 );
 
-async function loadLocatorFromServer() {
-    await executeLoad(async () => {
-        return MarkdownLocatorReader.readFromUrl(
-            LOCATOR_FILE_URL
-        );
-    });
-}
-
-async function loadLocatorFromLocalFile(event) {
+async function importExcelFile(event) {
     const file = event.target.files[0];
 
     if (!file) {
         return;
     }
 
-    await executeLoad(async () => {
-        return MarkdownLocatorReader.readFromFile(file);
-    });
-
-    event.target.value = "";
-}
-
-async function executeLoad(loader) {
     try {
+        resetGeneratedMarkdown();
+
         setLoading(
             true,
-            "Đang đọc Locator...",
-            "File lớn nên có thể mất vài giây."
+            "Đang xử lý Excel...",
+            file.name
         );
+
+        await nextFrame();
 
         /*
-         * Nhường browser một frame để loading UI kịp hiển thị.
+         * Bước 1: Excel thành Markdown trong RAM.
          */
-        await waitForNextFrame();
+        const converted =
+            await ExcelToMarkdown.convertFile(
+                file,
+                {
+                    onProgress: message => {
+                        elements.loadingDetail.textContent =
+                            message;
+                    }
+                }
+            );
 
-        const result = await loader();
+        generatedMarkdown =
+            converted.markdown;
 
-        locatorRecords = result.records;
+        generatedMarkdownFileName =
+            file.name;
+
+        elements.btnDownloadMarkdown.disabled =
+            false;
+
+        updateLoading(
+            "Đang import Markdown...",
+            `${formatNumber(converted.rowCount)} records, ` +
+            `${formatNumber(converted.columnCount)} columns`
+        );
+
+        await nextFrame();
+
+        /*
+         * Bước 2: Markdown chạy qua parser Locator cũ.
+         */
+        const parsed =
+            MarkdownLocatorReader.parse(
+                generatedMarkdown
+            );
+
+        await finishImport(
+            parsed,
+            `${file.name} → Markdown → Locator`
+        );
+    } catch (error) {
+        handleError(error);
+    } finally {
+        setLoading(false);
+        event.target.value = "";
+    }
+}
+
+async function importMarkdownFile(event) {
+    const file = event.target.files[0];
+
+    if (!file) {
+        return;
+    }
+
+    try {
+        resetGeneratedMarkdown();
 
         setLoading(
             true,
-            "Đang tạo search index...",
-            `${formatNumber(locatorRecords.length)} records`
+            "Đang đọc Markdown...",
+            file.name
         );
 
-        await waitForNextFrame();
+        await nextFrame();
 
-        buildSearchIndex();
-        updateSummary();
-        clearTable();
+        const result =
+            await MarkdownLocatorReader.readFromFile(
+                file
+            );
 
-        elements.summarySection.classList.remove("hidden");
-        elements.searchSection.classList.remove("hidden");
-        elements.resultSection.classList.add("hidden");
-
-        elements.statusBadge.textContent =
-            `${formatNumber(locatorRecords.length)} records`;
-
-        elements.statusBadge.classList.add("ready");
-
-        elements.searchInput.focus();
+        await finishImport(
+            result,
+            file.name
+        );
     } catch (error) {
-        console.error(error);
+        handleError(error);
+    } finally {
+        setLoading(false);
+        event.target.value = "";
+    }
+}
 
-        elements.statusBadge.textContent = "Load thất bại";
-        elements.statusBadge.classList.remove("ready");
+async function loadMarkdownFromServer() {
+    try {
+        resetGeneratedMarkdown();
 
-        alert(error.message);
+        setLoading(
+            true,
+            "Đang tải Locator...",
+            LOCATOR_FILE_URL
+        );
+
+        await nextFrame();
+
+        const result =
+            await MarkdownLocatorReader.readFromUrl(
+                LOCATOR_FILE_URL
+            );
+
+        await finishImport(
+            result,
+            LOCATOR_FILE_URL
+        );
+    } catch (error) {
+        handleError(error);
     } finally {
         setLoading(false);
     }
 }
 
-function buildSearchIndex() {
-    searchableIndex = locatorRecords.map(record => {
-        const allText = DISPLAY_COLUMNS
-            .map(column => record[column] ?? "")
-            .join(" ")
-            .toLocaleLowerCase("vi");
+async function finishImport(result, sourceName) {
+    locatorRecords = result.records;
 
-        return {
-            record,
-            allText
-        };
-    });
+    updateLoading(
+        "Đang tạo search index...",
+        `${formatNumber(locatorRecords.length)} records`
+    );
+
+    await nextFrame();
+
+    buildSearchIndex();
+    updateSummary();
+    clearSearch();
+
+    elements.summarySection.classList.remove(
+        "hidden"
+    );
+
+    elements.searchSection.classList.remove(
+        "hidden"
+    );
+
+    elements.statusBadge.textContent =
+        `${formatNumber(locatorRecords.length)} records`;
+
+    elements.statusBadge.title = sourceName;
+    elements.statusBadge.classList.add("ready");
+
+    elements.searchInput.focus();
+}
+
+function buildSearchIndex() {
+    searchableIndex =
+        locatorRecords.map(record => {
+            const allText = DISPLAY_COLUMNS
+                .map(column =>
+                    record[column] ?? ""
+                )
+                .join(" ")
+                .toLocaleLowerCase("vi");
+
+            return {
+                record,
+                allText
+            };
+        });
 }
 
 function searchLocator() {
@@ -199,19 +345,21 @@ function searchLocator() {
         elements.resultInfo.textContent =
             "Nhập từ khóa để tìm kiếm.";
 
-        elements.resultSection.classList.add("hidden");
-        clearTable();
+        elements.resultSection.classList.add(
+            "hidden"
+        );
 
+        clearTable();
         return;
     }
 
     const results = [];
     let totalMatches = 0;
 
-    for (const indexedItem of searchableIndex) {
+    for (const item of searchableIndex) {
         const matched = field === "all"
-            ? indexedItem.allText.includes(keyword)
-            : String(indexedItem.record[field] ?? "")
+            ? item.allText.includes(keyword)
+            : String(item.record[field] ?? "")
                 .toLocaleLowerCase("vi")
                 .includes(keyword);
 
@@ -221,12 +369,8 @@ function searchLocator() {
 
         totalMatches++;
 
-        /*
-         * Chỉ giữ tối đa 100 dòng để render.
-         * Vẫn đếm tổng số kết quả.
-         */
         if (results.length < MAX_DISPLAY_ROWS) {
-            results.push(indexedItem.record);
+            results.push(item.record);
         }
     }
 
@@ -236,16 +380,21 @@ function searchLocator() {
         elements.resultInfo.textContent =
             "Không tìm thấy kết quả.";
 
-        elements.resultSection.classList.add("hidden");
+        elements.resultSection.classList.add(
+            "hidden"
+        );
+
         return;
     }
 
-    elements.resultSection.classList.remove("hidden");
+    elements.resultSection.classList.remove(
+        "hidden"
+    );
 
     if (totalMatches > MAX_DISPLAY_ROWS) {
         elements.resultInfo.textContent =
             `Tìm thấy ${formatNumber(totalMatches)} records. ` +
-            `Đang hiển thị ${MAX_DISPLAY_ROWS} records đầu tiên.`;
+            `Hiển thị ${MAX_DISPLAY_ROWS} records đầu tiên.`;
     } else {
         elements.resultInfo.textContent =
             `Tìm thấy ${formatNumber(totalMatches)} records.`;
@@ -253,35 +402,46 @@ function searchLocator() {
 }
 
 function renderResults(records) {
-    const thead = elements.resultTable.querySelector("thead");
-    const tbody = elements.resultTable.querySelector("tbody");
+    const thead =
+        elements.resultTable.querySelector("thead");
+
+    const tbody =
+        elements.resultTable.querySelector("tbody");
 
     thead.replaceChildren();
     tbody.replaceChildren();
 
-    if (records.length === 0) {
+    if (!records.length) {
         return;
     }
 
-    const headerRow = document.createElement("tr");
+    const headerRow =
+        document.createElement("tr");
 
     for (const column of DISPLAY_COLUMNS) {
-        const th = document.createElement("th");
+        const th =
+            document.createElement("th");
 
         th.textContent = column;
+
         headerRow.appendChild(th);
     }
 
     thead.appendChild(headerRow);
 
-    const fragment = document.createDocumentFragment();
+    const fragment =
+        document.createDocumentFragment();
 
     for (const record of records) {
-        const row = document.createElement("tr");
+        const row =
+            document.createElement("tr");
 
         for (const column of DISPLAY_COLUMNS) {
-            const cell = document.createElement("td");
-            const value = record[column] ?? "";
+            const cell =
+                document.createElement("td");
+
+            const value =
+                String(record[column] ?? "");
 
             cell.textContent = value;
             cell.title = value;
@@ -302,8 +462,11 @@ function updateSummary() {
     let totalAvailableQty = 0;
 
     for (const record of locatorRecords) {
-        const location = record.Location?.trim();
-        const palletId = record["Pallet ID"]?.trim();
+        const location =
+            record.Location?.trim();
+
+        const palletId =
+            record["Pallet ID"]?.trim();
 
         if (location) {
             locations.add(location);
@@ -331,20 +494,23 @@ function updateSummary() {
         formatNumber(totalAvailableQty);
 }
 
-function parseNumber(value) {
-    if (value === null || value === undefined) {
-        return 0;
+function downloadGeneratedMarkdown() {
+    try {
+        ExcelToMarkdown.download(
+            generatedMarkdown,
+            generatedMarkdownFileName
+        );
+    } catch (error) {
+        handleError(error);
     }
+}
 
-    const normalized = String(value)
-        .replace(/,/g, "")
-        .trim();
+function resetGeneratedMarkdown() {
+    generatedMarkdown = "";
+    generatedMarkdownFileName = "";
 
-    const number = Number(normalized);
-
-    return Number.isFinite(number)
-        ? number
-        : 0;
+    elements.btnDownloadMarkdown.disabled =
+        true;
 }
 
 function clearSearch() {
@@ -352,9 +518,10 @@ function clearSearch() {
     elements.resultInfo.textContent = "";
 
     clearTable();
-    elements.resultSection.classList.add("hidden");
 
-    elements.searchInput.focus();
+    elements.resultSection.classList.add(
+        "hidden"
+    );
 }
 
 function clearTable() {
@@ -367,6 +534,18 @@ function clearTable() {
         .replaceChildren();
 }
 
+function parseNumber(value) {
+    const normalized = String(value ?? "")
+        .replace(/,/g, "")
+        .trim();
+
+    const number = Number(normalized);
+
+    return Number.isFinite(number)
+        ? number
+        : 0;
+}
+
 function setLoading(
     visible,
     title = "",
@@ -377,16 +556,42 @@ function setLoading(
         !visible
     );
 
-    elements.btnLoadServer.disabled = visible;
-    elements.fileInput.disabled = visible;
+    elements.excelFileInput.disabled =
+        visible;
+
+    elements.markdownFileInput.disabled =
+        visible;
+
+    elements.btnLoadServer.disabled =
+        visible;
 
     if (visible) {
-        elements.loadingTitle.textContent = title;
-        elements.loadingDetail.textContent = detail;
+        updateLoading(title, detail);
     }
 }
 
-function waitForNextFrame() {
+function updateLoading(title, detail) {
+    elements.loadingTitle.textContent =
+        title;
+
+    elements.loadingDetail.textContent =
+        detail;
+}
+
+function handleError(error) {
+    console.error(error);
+
+    elements.statusBadge.textContent =
+        "Import thất bại";
+
+    elements.statusBadge.classList.remove(
+        "ready"
+    );
+
+    alert(error.message);
+}
+
+function nextFrame() {
     return new Promise(resolve => {
         requestAnimationFrame(() => {
             setTimeout(resolve, 0);
@@ -395,5 +600,7 @@ function waitForNextFrame() {
 }
 
 function formatNumber(value) {
-    return new Intl.NumberFormat("vi-VN").format(value);
+    return new Intl.NumberFormat(
+        "vi-VN"
+    ).format(value);
 }

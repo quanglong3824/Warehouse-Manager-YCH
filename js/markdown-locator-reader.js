@@ -109,20 +109,49 @@ export class MarkdownLocatorReader {
     }
 
     static parseRow(line) {
-        let cleaned = line.trim();
+    let cleaned = line.trim();
 
-        if (cleaned.startsWith("|")) {
-            cleaned = cleaned.slice(1);
-        }
-
-        if (cleaned.endsWith("|")) {
-            cleaned = cleaned.slice(0, -1);
-        }
-
-        return cleaned
-            .split("|")
-            .map(value => value.trim());
+    if (cleaned.startsWith("|")) {
+        cleaned = cleaned.slice(1);
     }
+
+    if (cleaned.endsWith("|")) {
+        cleaned = cleaned.slice(0, -1);
+    }
+
+    const cells = [];
+    let currentCell = "";
+    let escaped = false;
+
+    for (const character of cleaned) {
+        if (escaped) {
+            currentCell += character;
+            escaped = false;
+            continue;
+        }
+
+        if (character === "\\") {
+            escaped = true;
+            continue;
+        }
+
+        if (character === "|") {
+            cells.push(currentCell.trim());
+            currentCell = "";
+            continue;
+        }
+
+        currentCell += character;
+    }
+
+    if (escaped) {
+        currentCell += "\\";
+    }
+
+    cells.push(currentCell.trim());
+
+    return cells;
+}
 
     static normalizeColumnCount(columns, expectedCount) {
         if (columns.length === expectedCount) {

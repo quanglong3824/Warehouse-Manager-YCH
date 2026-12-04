@@ -292,3 +292,18 @@ tbody tr:hover {
         padding: 12px;
     }
 }
+.secondary-file {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+}
+
+.secondary-file:hover {
+    background: #eef3f8;
+}
+
+button:disabled,
+.file-button:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
