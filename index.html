@@ -1,134 +1,84 @@
 <!DOCTYPE html>
 <html lang="vi">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Locator Explorer</title>
-
-    <link rel="stylesheet" href="./css/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10251f">
+  <meta name="description" content="Bảng điều khiển quản lý tồn kho và tra cứu vị trí hàng hóa YCH.">
+  <title>YCH Warehouse — Quản lý kho</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
 </head>
-
 <body>
-    <header class="app-header">
-        <div>
-            <h1>Locator Explorer</h1>
-            <p>WX3 Locator Report Viewer</p>
-        </div>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="YCH Warehouse trang chủ">
+      <span class="brand-mark" aria-hidden="true">Y</span>
+      <span><strong>YCH <em>WAREHOUSE</em></strong><small>Inventory workspace</small></span>
+    </a>
+    <div class="topbar-right">
+      <span class="live-indicator"><i></i> Hệ thống sẵn sàng</span>
+      <span id="statusBadge" class="status-badge">Chưa tải dữ liệu</span>
+    </div>
+  </header>
 
-        <div id="statusBadge" class="status-badge">
-            Chưa tải dữ liệu
-        </div>
-    </header>
+  <main id="top" class="container">
+    <section class="welcome-row">
+      <div>
+        <p class="eyebrow">BẢNG ĐIỀU KHIỂN</p>
+        <h1>Tổng quan kho hàng</h1>
+        <p class="welcome-copy">Theo dõi tồn kho và tra cứu nhanh vị trí hàng hóa của bạn.</p>
+      </div>
+      <div class="today-card"><span class="today-icon" aria-hidden="true">▦</span><span><small>HÔM NAY</small><strong id="todayDate">—</strong></span></div>
+    </section>
 
-    <main class="container">
+    <section class="panel import-panel" aria-labelledby="importTitle">
+      <div class="section-heading">
+        <div><span class="section-icon">↥</span><div><h2 id="importTitle">Nạp dữ liệu kho</h2><p>Chọn báo cáo Excel/Markdown hoặc tải dữ liệu mẫu từ repository.</p></div></div>
+        <span class="secure-note">⌑ Dữ liệu xử lý trên trình duyệt</span>
+      </div>
+      <div class="load-row">
+        <label class="file-button primary-file"> <span aria-hidden="true">＋</span> Chọn file Excel
+          <input id="excelFileInput" type="file" accept=".xlsx,.xls,.xlsb,.csv" hidden>
+        </label>
+        <label class="file-button secondary-file"><span aria-hidden="true">↥</span> Chọn file Markdown
+          <input id="markdownFileInput" type="file" accept=".md,.txt" hidden>
+        </label>
+        <button id="btnLoadServer" type="button" class="button-plain"><span aria-hidden="true">⟳</span> Tải dữ liệu mẫu</button>
+        <button id="btnDownloadMarkdown" type="button" class="button-plain" disabled><span aria-hidden="true">↓</span> Tải Markdown</button>
+      </div>
+      <div id="loadingBox" class="loading-box hidden" role="status" aria-live="polite">
+        <div class="spinner"></div><div><strong id="loadingTitle">Đang đọc dữ liệu...</strong><div id="loadingDetail">Vui lòng đợi</div></div>
+      </div>
+    </section>
 
-        <section class="panel">
-            <h2>Nạp Locator</h2>
+    <section id="summarySection" class="summary-grid hidden" aria-label="Chỉ số tồn kho">
+      <article class="summary-card"><div class="metric-top"><span class="metric-icon icon-blue">▤</span><span class="metric-label">TỔNG BẢN GHI</span></div><strong id="totalRecords">0</strong><small>mặt hàng trong báo cáo</small></article>
+      <article class="summary-card"><div class="metric-top"><span class="metric-icon icon-green">⌖</span><span class="metric-label">VỊ TRÍ LƯU TRỮ</span></div><strong id="totalLocations">0</strong><small>location đang sử dụng</small></article>
+      <article class="summary-card"><div class="metric-top"><span class="metric-icon icon-amber">▣</span><span class="metric-label">PALLET</span></div><strong id="totalPallets">0</strong><small>pallet được ghi nhận</small></article>
+      <article class="summary-card"><div class="metric-top"><span class="metric-icon icon-purple">◈</span><span class="metric-label">TỒN KHẢ DỤNG</span></div><strong id="totalAvailableQty">0</strong><small>tổng Available Qty</small></article>
+    </section>
 
-            <div class="load-row">
-                <label class="file-button">
-                    Chọn file Excel
-
-                    <input id="excelFileInput" type="file" accept=".xlsx,.xls,.xlsb,.csv" hidden>
-                </label>
-
-                <label class="file-button secondary-file">
-                    Chọn file Markdown
-
-                    <input id="markdownFileInput" type="file" accept=".md,.txt" hidden>
-                </label>
-
-                <button id="btnLoadServer" type="button">
-                    Load Markdown trên GitHub
-                </button>
-
-                <button id="btnDownloadMarkdown" type="button" class="secondary" disabled>
-                    Download Markdown
-                </button>
-            </div>
-
-            <div id="loadingBox" class="loading-box hidden">
-                <div class="spinner"></div>
-
-                <div>
-                    <strong id="loadingTitle">Đang đọc dữ liệu...</strong>
-                    <div id="loadingDetail">Vui lòng đợi</div>
-                </div>
-            </div>
-        </section>
-
-        <section id="summarySection" class="summary-grid hidden">
-            <article class="summary-card">
-                <span>Records</span>
-                <strong id="totalRecords">0</strong>
-            </article>
-
-            <article class="summary-card">
-                <span>Locations</span>
-                <strong id="totalLocations">0</strong>
-            </article>
-
-            <article class="summary-card">
-                <span>Pallets</span>
-                <strong id="totalPallets">0</strong>
-            </article>
-
-            <article class="summary-card">
-                <span>Total Available Qty</span>
-                <strong id="totalAvailableQty">0</strong>
-            </article>
-        </section>
-
-        <section id="searchSection" class="panel hidden">
-            <h2>Tra cứu Locator</h2>
-
-            <div class="search-grid">
-                <label>
-                    Tìm theo
-                    <select id="searchField">
-                        <option value="all">Tất cả</option>
-                        <option value="Location">Location</option>
-                        <option value="Pallet ID">Pallet ID</option>
-                        <option value="Product Code">Product Code</option>
-                        <option value="Lot No">Lot No</option>
-                        <option value="Product Desc">Product Desc</option>
-                        <option value="PO Number">PO Number</option>
-                    </select>
-                </label>
-
-                <label>
-                    Từ khóa
-                    <input id="searchInput" type="search" placeholder="Nhập pallet, SKU, lot hoặc location..."
-                        autocomplete="off">
-                </label>
-
-                <button id="btnSearch" type="button">
-                    Search
-                </button>
-
-                <button id="btnClear" type="button" class="secondary">
-                    Clear
-                </button>
-            </div>
-
-            <p id="resultInfo" class="result-info"></p>
-        </section>
-
-        <section id="resultSection" class="panel hidden">
-            <div class="table-wrap">
-                <table id="resultTable">
-                    <thead></thead>
-                    <tbody></tbody>
-                </table>
-            </div>
-        </section>
-
-    </main>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script type="module" src="./js/app.js"></script>
-    <script type="module" src="./js/app.js"></script>
+    <section id="searchSection" class="panel search-panel hidden" aria-labelledby="searchTitle">
+      <div class="section-heading search-heading"><div><p class="eyebrow">DANH SÁCH TỒN KHO</p><h2 id="searchTitle">Tra cứu hàng hóa</h2></div><button id="btnExportCsv" class="button-plain export-button" type="button"><span aria-hidden="true">↓</span> Xuất CSV</button></div>
+      <div class="search-grid">
+        <label class="search-control keyword-control"><span>Từ khóa</span><div class="input-with-icon"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Tìm pallet, SKU, lot, location..." autocomplete="off"></div></label>
+        <label class="search-control"><span>Tìm trong</span><select id="searchField"><option value="all">Tất cả trường</option><option value="Location">Location</option><option value="Pallet ID">Pallet ID</option><option value="Product Code">Product Code</option><option value="Lot No">Lot No</option><option value="Product Desc">Product Desc</option><option value="PO Number">PO Number</option></select></label>
+        <label class="search-control"><span>Kho</span><select id="warehouseFilter"><option value="">Tất cả kho</option></select></label>
+        <label class="search-control"><span>Loại vị trí</span><select id="locationTypeFilter"><option value="">Tất cả loại</option></select></label>
+        <button id="btnClear" type="button" class="button-plain clear-button">Đặt lại</button>
+      </div>
+      <div class="results-toolbar"><p id="resultInfo" class="result-info">Nhập từ khóa hoặc chọn bộ lọc để xem hàng hóa.</p><label class="page-size">Hiển thị <select id="pageSize"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select> dòng</label></div>
+      <div class="table-wrap">
+        <table id="resultTable" aria-label="Danh sách hàng hóa trong kho"><thead></thead><tbody></tbody></table>
+        <div id="emptyState" class="empty-state hidden"><span>⌕</span><strong>Không tìm thấy hàng hóa</strong><p>Thử đổi từ khóa hoặc đặt lại bộ lọc.</p></div>
+      </div>
+      <div class="pagination"><span id="pageInfo">Chưa có dữ liệu</span><div><button id="btnPrevPage" class="page-button" type="button" aria-label="Trang trước" disabled>←</button><button id="btnNextPage" class="page-button" type="button" aria-label="Trang sau" disabled>→</button></div></div>
+    </section>
+    <footer class="app-footer"><span>YCH Warehouse Manager</span><span>Inventory workspace · Dữ liệu được lưu cục bộ trong phiên làm việc</span></footer>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script type="module" src="./js/app.js"></script>
 </body>
-
 </html>
