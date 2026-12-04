@@ -1,46 +1,132 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
-<meta charset="UTF-8">
-<title>Warehouse Control System</title>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
 
-<link rel="stylesheet" href="./css/style.css">
+    <title>Locator Explorer</title>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="./css/style.css">
 </head>
 
 <body>
+    <header class="app-header">
+        <div>
+            <h1>Locator Explorer</h1>
+            <p>WX3 Locator Report Viewer</p>
+        </div>
 
-<div class="container">
-
-    <header>
-        <h1>Warehouse Control System</h1>
+        <div id="statusBadge" class="status-badge">
+            Chưa tải dữ liệu
+        </div>
     </header>
 
-    <section class="toolbar">
+    <main class="container">
 
-        <input
-            type="file"
-            id="excelFile"
-            accept=".xlsx,.xls">
+        <section class="panel">
+            <h2>Nạp Locator</h2>
 
-        <button id="btnLoad">
-            Load Excel
-        </button>
+            <div class="load-row">
+                <button id="btnLoadServer" type="button">
+                    Load file trên GitHub
+                </button>
 
-    </section>
+                <label class="file-button">
+                    Chọn file Markdown
+                    <input
+                        id="fileInput"
+                        type="file"
+                        accept=".md,.txt"
+                        hidden
+                    >
+                </label>
+            </div>
 
-    <section>
+            <div id="loadingBox" class="loading-box hidden">
+                <div class="spinner"></div>
 
-        <table id="dataTable">
+                <div>
+                    <strong id="loadingTitle">Đang đọc dữ liệu...</strong>
+                    <div id="loadingDetail">Vui lòng đợi</div>
+                </div>
+            </div>
+        </section>
 
-        </table>
+        <section id="summarySection" class="summary-grid hidden">
+            <article class="summary-card">
+                <span>Records</span>
+                <strong id="totalRecords">0</strong>
+            </article>
 
-    </section>
+            <article class="summary-card">
+                <span>Locations</span>
+                <strong id="totalLocations">0</strong>
+            </article>
 
-</div>
+            <article class="summary-card">
+                <span>Pallets</span>
+                <strong id="totalPallets">0</strong>
+            </article>
 
-<script type="module" src="./js/app.js"></script>
+            <article class="summary-card">
+                <span>Total Available Qty</span>
+                <strong id="totalAvailableQty">0</strong>
+            </article>
+        </section>
 
+        <section id="searchSection" class="panel hidden">
+            <h2>Tra cứu Locator</h2>
+
+            <div class="search-grid">
+                <label>
+                    Tìm theo
+                    <select id="searchField">
+                        <option value="all">Tất cả</option>
+                        <option value="Location">Location</option>
+                        <option value="Pallet ID">Pallet ID</option>
+                        <option value="Product Code">Product Code</option>
+                        <option value="Lot No">Lot No</option>
+                        <option value="Product Desc">Product Desc</option>
+                        <option value="PO Number">PO Number</option>
+                    </select>
+                </label>
+
+                <label>
+                    Từ khóa
+                    <input
+                        id="searchInput"
+                        type="search"
+                        placeholder="Nhập pallet, SKU, lot hoặc location..."
+                        autocomplete="off"
+                    >
+                </label>
+
+                <button id="btnSearch" type="button">
+                    Search
+                </button>
+
+                <button id="btnClear" type="button" class="secondary">
+                    Clear
+                </button>
+            </div>
+
+            <p id="resultInfo" class="result-info"></p>
+        </section>
+
+        <section id="resultSection" class="panel hidden">
+            <div class="table-wrap">
+                <table id="resultTable">
+                    <thead></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module" src="./js/app.js"></script>
 </body>
 </html>
