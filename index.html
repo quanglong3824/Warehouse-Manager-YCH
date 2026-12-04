@@ -1,11 +1,9 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Locator Explorer</title>
 
@@ -32,34 +30,21 @@
             <div class="load-row">
                 <label class="file-button">
                     Chọn file Excel
-                    <input
-                        id="excelFileInput"
-                        type="file"
-                        accept=".xlsx,.xls,.xlsb,.csv"
-                        hidden
-                    >
+
+                    <input id="excelFileInput" type="file" accept=".xlsx,.xls,.xlsb,.csv" hidden>
                 </label>
 
                 <label class="file-button secondary-file">
                     Chọn file Markdown
-                    <input
-                        id="markdownFileInput"
-                        type="file"
-                        accept=".md,.txt"
-                        hidden
-                    >
+
+                    <input id="markdownFileInput" type="file" accept=".md,.txt" hidden>
                 </label>
 
                 <button id="btnLoadServer" type="button">
                     Load Markdown trên GitHub
                 </button>
 
-                <button
-                    id="btnDownloadMarkdown"
-                    type="button"
-                    class="secondary"
-                    disabled
-                >
+                <button id="btnDownloadMarkdown" type="button" class="secondary" disabled>
                     Download Markdown
                 </button>
             </div>
@@ -115,12 +100,8 @@
 
                 <label>
                     Từ khóa
-                    <input
-                        id="searchInput"
-                        type="search"
-                        placeholder="Nhập pallet, SKU, lot hoặc location..."
-                        autocomplete="off"
-                    >
+                    <input id="searchInput" type="search" placeholder="Nhập pallet, SKU, lot hoặc location..."
+                        autocomplete="off">
                 </label>
 
                 <button id="btnSearch" type="button">
@@ -149,4 +130,5 @@
     <script type="module" src="./js/app.js"></script>
     <script type="module" src="./js/app.js"></script>
 </body>
+
 </html>
