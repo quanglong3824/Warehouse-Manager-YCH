@@ -1,10 +1,4 @@
-const HEADER_ALIASES = {
-    whse: ["whse", "warehouse", "wh", "warehousecode"],
-    location: ["location", "loc", "locator", "locatin"],
-    product: ["productcode", "procode", "sku", "itemcode", "materialcode"],
-    pallet: ["palletid", "pltid", "lpn", "licenseplate", "plt", "pallets", "palletcount", "#plt"]
-};
-const normalize = value => String(value ?? "").toLocaleLowerCase("vi").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9#%]+/g, "").trim();
+import { getByHeader, isWarehouseDataRecord, makeUniqueHeaders, parseHeader } from "./header-utils.js";
 
 export class MarkdownLocatorReader {
     static MIN_EXPECTED_COLUMNS = 40;
@@ -18,11 +12,19 @@ export class MarkdownLocatorReader {
     static async readFromFile(file) { return this.parse(await file.text()); }
 
     static parse(markdownText) {
+        let importInfo;
+        const metadata = markdownText.match(/^<!-- warehouse-import: (.*?) -->/m);
+        if (metadata) {
+            try {
+                const parsed = JSON.parse(metadata[1]);
+                if (Array.isArray(parsed?.sheets)) importInfo = parsed;
+            } catch { /* A damaged source note must not discard an otherwise valid table. */ }
+        }
         const lines = markdownText.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").map(line => line.trim()).filter(Boolean);
         const headerIndex = lines.findIndex(line => {
             if (!line.startsWith("|")) return false;
-            const headers = this.parseRow(line).map(normalize);
-            return this.hasAlias(headers, HEADER_ALIASES.whse) && this.hasAlias(headers, HEADER_ALIASES.location) && this.hasAlias(headers, HEADER_ALIASES.product);
+            const headers = this.parseRow(line).map(parseHeader);
+            return ["Whse", "Location", "Product Code"].every(name => getByHeader(headers, name) >= 0);
         });
         if (headerIndex === -1) throw new Error("Không tìm thấy header kho. Cần các cột Whse/Warehouse, Location và Product Code/Pro Code.");
         const headers = this.makeUniqueHeaders(this.parseRow(lines[headerIndex]));
@@ -40,7 +42,7 @@ export class MarkdownLocatorReader {
             if (this.isValidDataRow(record)) records.push(record);
             currentLine = "";
         }
-        return { headers, records };
+        return { headers, records, importInfo };
     }
 
     static hasAlias(headers, aliases) { return headers.some(header => aliases.includes(header)); }
@@ -70,15 +72,9 @@ export class MarkdownLocatorReader {
     }
 
     static makeUniqueHeaders(headers) {
-        const countMap = new Map();
-        return headers.map((header, index) => {
-            const baseName = header || `Column ${index + 1}`;
-            const count = countMap.get(baseName) || 0;
-            countMap.set(baseName, count + 1);
-            return count === 0 ? baseName : `${baseName}_${count + 1}`;
-        });
+        return makeUniqueHeaders(headers);
     }
 
     static isSeparatorRow(line) { const cells = this.parseRow(line); return cells.length > 0 && cells.every(cell => /^:?-{3,}:?$/.test(cell)); }
-    static isValidDataRow(record) { return Boolean(record.Location || record.Location === "" && (record.Whse || record["Product Code"] || record["Pro Code"] || record["Pallet ID"] || record["#PLT"])); }
+    static isValidDataRow(record) { return isWarehouseDataRecord(record); }
 }
